@@ -59,10 +59,10 @@ Configuration, logging and helpers used by more than one module. No business log
 - **Python** — the whole stack in one language.
 - **Streamlit** — fastest path to a working dashboard.
 - **Pandas** — telemetry as time-series tables.
-- **scikit-learn** — reserved for later multivariate anomaly models; statistical baselines are the current detector.
+- **scikit-learn / pandas** — not currently used; removed from `requirements.txt` on 1 Jan 2027 until a multivariate model justifies them. Statistical baselines are the current detector.
 - **NetworkX** — topology as a graph; shortest paths and neighbour lookups for diagnosis.
 - **SQLite** — zero-setup storage, enough for MVP telemetry volumes.
 
-## What is not built yet
+## Implementation status
 
-This document describes the target architecture. At scaffold time (18 Nov 2026) no module is implemented. Implementation order follows `docs/ROADMAP.md`: simulator and collector first, then storage, then intelligence, then the dashboard.
+All seven MVP stages are implemented: simulator, collector, monitoring, topology visualisation, anomaly detection, root-cause diagnosis (`intelligence/diagnosis.py`) and the monitoring dashboard (topology, live latency/loss, active anomalies, diagnoses and history, reading SQLite only).

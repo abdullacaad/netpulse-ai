@@ -27,9 +27,9 @@
 - [x] Telemetry collector
 - [x] Latency and packet-loss monitoring
 - [x] Network topology visualisation
-- [ ] Anomaly detection
-- [ ] Root-cause diagnosis
-- [ ] Monitoring dashboard
+- [x] Anomaly detection
+- [x] Root-cause diagnosis
+- [x] Monitoring dashboard
 
 ## After the MVP
 
