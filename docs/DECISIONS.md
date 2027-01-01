@@ -109,3 +109,9 @@ Decisions are recorded with date, context and status. Reversed decisions stay he
 **Decision:** The anomaly detector uses robust median/MAD statistical baselines and no IsolationForest or other scikit-learn model. Scikit-learn is deferred until a later multivariate anomaly model has enough evidence to justify training and scoring it.
 
 **Why:** IsolationForest was previously fitted but never scored, and an unused or unsupervised contamination setting could create false positives. The median/MAD detector is deterministic, interpretable, and can be validated without a separate model artifact.
+
+## 2027-01-01 — Diagnosis does not model cascading failure
+
+**Decision:** Root-cause diagnosis (`intelligence/diagnosis.py`) ranks directly anomalous nodes/links plus shared upstream candidates that explain at least two affected targets. Downstream nodes under a dead router with no telemetry of their own are reported as unobserved, never healthy and never faulty without direct evidence. A single-node fault never promotes shared upstream infrastructure. Scores are relative ranking weights (coverage, direct evidence, severity, specificity), not alert thresholds.
+
+**Why:** The simulator does not model cascading failure, so diagnosis must not invent it. Specificity makes an injected link fault rank its own link first instead of a broad upstream node covering the same targets.
