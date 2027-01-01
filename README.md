@@ -8,10 +8,10 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?logo=streamlit&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Storage-003B57?logo=sqlite&logoColor=white)
 ![NetworkX](https://img.shields.io/badge/NetworkX-Topology-2C6E31?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-105%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-118%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-*Python · Streamlit · Pandas · scikit-learn · NetworkX · SQLite*
+*Python · Streamlit · NetworkX · Plotly · SQLite*
 
 </div>
 
@@ -41,11 +41,13 @@ network/ (simulator) ──▶ monitoring/ (telemetry collector) ──▶ datab
 
 Data flows in one direction: the simulator produces a network, the collector measures it, storage keeps the history, the intelligence layer analyses it, and the dashboard presents it. The dashboard reads from SQLite only — never from the simulator or collector directly.
 
-📸 **Screenshots:** the architecture diagram above is the visual reference for this repo. No real dashboard screenshot is included yet — add one later as `docs/screenshots/dashboard.png` and it will show here. No fake screenshots are included.
+![NetPulse AI dashboard](docs/screenshots/dashboard.png)
+
+*Real dashboard over seeded simulated data: the injected congestion fault on `dist_1-access_1` shows as the red critical link. Reproduce with `python scripts/seed_demo.py` then `streamlit run dashboard/app.py`.*
 
 ## ✅ What is built so far
 
-5 of the 7 MVP stages are implemented, tested and merged to `main` (full suite: **105/105 tests passing**):
+All 7 MVP stages are implemented and tested (full suite: **118 tests passing** locally; CI status is on the Actions tab):
 
 | # | Stage | Status |
 |---|-------|--------|
@@ -54,8 +56,8 @@ Data flows in one direction: the simulator produces a network, the collector mea
 | 3 | Latency & packet-loss monitoring | ✅ Merged — tiered thresholds, rolling trends |
 | 4 | Network topology visualisation | ✅ Merged — interactive Plotly graph in Streamlit |
 | 5 | Anomaly detection | ✅ Merged (PR #12) — learned per-target baselines |
-| 6 | Root-cause diagnosis | ⏳ Remaining — topology-aware correlation, ranked causes |
-| 7 | Monitoring dashboard completion | ⏳ Remaining — anomalies, diagnoses, history views |
+| 6 | Root-cause diagnosis | ✅ Done — topology-aware ranked candidate causes with evidence |
+| 7 | Monitoring dashboard completion | ✅ Done — topology, live latency/loss, anomalies, diagnoses, history |
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the six-week plan and [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md) for what has been done so far.
 
@@ -84,6 +86,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pytest
+python scripts/seed_demo.py
 streamlit run dashboard/app.py
 ```
 
@@ -94,9 +97,10 @@ Then open the Streamlit URL it prints (usually `http://localhost:8501`).
 - **Simulator (`network/`)** — deterministic, seeded NetworkX topology; `tick()` advances the simulation and `get_measurements()` returns one measurement per node and link (59 targets).
 - **Collector (`monitoring/collector.py`)** — polls the simulator (default every 5 s) and writes timestamped latency, loss and status to SQLite. It owns the simulation clock; stored timestamps are simulation time. Inserts are idempotent and the database runs in WAL mode.
 - **Monitoring (`monitoring/`)** — tiered threshold rules per network tier (Core 10/20 ms, Distribution 30/60 ms, Access/Customer 50/100 ms, Node 5/10 ms, loss 2%/5%) with `WARNING` / `CRITICAL` severities, plus rolling directional trends (`rising`, `falling`, `stable`) so operators get early warning before a hard breach.
-- **Anomaly detection (`intelligence/anomaly.py`)** — per-target robust median/MAD baselines learned only from up-status telemetry, with explicit latency and packet-loss upper bounds stored alongside every detection. Flags latency, packet-loss, node-down and link-down anomalies with severity and evidence. (scikit-learn is reserved for later multivariate models; the statistical baseline is the current detector.)
+- **Anomaly detection (`intelligence/anomaly.py`)** — per-target robust median/MAD baselines learned only from up-status telemetry, with explicit latency and packet-loss upper bounds stored alongside every detection. Flags latency, packet-loss, node-down and link-down anomalies with severity and evidence. (The statistical baseline is the current detector; no ML library is used yet.)
 - **Storage (`database/`)** — one SQLite database for all telemetry history, anomalies and diagnoses; schema and queries live in one place so no other module writes SQL directly.
-- **Dashboard (`dashboard/`)** — Streamlit UI that reads `NetworkMonitor` status from SQLite via `NetworkMonitor.from_db()` and renders topology, live latency and loss, and (as stages land) anomalies and diagnoses.
+- **Root-cause diagnosis (`intelligence/diagnosis.py`)** — walks affected targets upstream through the topology and ranks candidate causes by coverage, direct evidence, severity and specificity. An injected link fault ranks its own link first; a single-node fault never blames shared upstream; unobserved downstream nodes are reported as unobserved, never healthy (cascading failure is not modelled).
+- **Dashboard (`dashboard/`)** — Streamlit UI that reads SQLite only and renders topology, live latency and packet loss for every target, active anomalies, ranked diagnoses and per-target history.
 
 ## 🤖 How this project is built
 
@@ -117,7 +121,8 @@ intelligence/  anomaly detection and root-cause diagnosis
 network/       network simulator and topology
 database/      SQLite storage layer
 dashboard/     Streamlit dashboard
-tests/         automated tests (105 passing)
+tests/         automated tests (118 passing)
+scripts/       seed_demo.py — seed simulated data + injected fault
 docs/          project context, architecture, decisions, roadmap, handoffs
 data/          sample and simulated data
 .github/       pull request template
