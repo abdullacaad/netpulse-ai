@@ -1,4 +1,4 @@
-"""Intelligence module for anomaly detection."""
+"""Intelligence module for anomaly detection and diagnosis."""
 
 from .anomaly import (
     Anomaly,
@@ -7,7 +7,20 @@ from .anomaly import (
     detect_anomalies,
 )
 
+from .diagnosis import (
+    CandidateCause,
+    DiagnosisReport,
+    RootCauseDiagnoser,
+    diagnose,
+    diagnose_from_db,
+)
+
 __all__ = [
+    "CandidateCause",
+    "DiagnosisReport",
+    "RootCauseDiagnoser",
+    "diagnose",
+    "diagnose_from_db",
     "Anomaly",
     "AnomalyBaseline",
     "AnomalyDetector",
